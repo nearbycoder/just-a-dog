@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#062926" />
+    <meta
+      name="description"
+      content="Pinch, twist and rescue a three-headed balloon dog at a tiny Underworld birthday party. A solo game of nerves for browser, touch or controller."
+    />
+    <meta property="og:title" content="Play Just a Dog" />
+    <meta property="og:image" content="https://nearbycoder.github.io/just-a-dog/media/cover.jpg" />
+    <title>Play Just a Dog</title>
+    <link rel="icon" href="../favicon.svg" />
+    <link rel="preload" href="../fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../art/poster.webp" as="image" media="(orientation:landscape)" />
+    <link rel="preload" href="../art/matinee.webp" as="image" media="(orientation:portrait)" />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="game">
+      <section id="menu" class="screen" aria-label="Main menu">
+        <div class="marquee">
+          <h1><img src="../art/title.webp" alt="Just a Dog" fetchpriority="high" /></h1>
+          <p class="hook">One balloon. Three heads.</p>
+          <button class="button" id="start" disabled
+            ><svg><use href="../icons.svg#play" /></svg><span>Opening shop…</span></button
+          >
+          <div class="menuLinks">
+            <button class="link" id="manual">How to play</button>
+            <button class="link" id="windowBtn" hidden>Shop window</button>
+          </div>
+          <button id="newRun" class="link" hidden>Fresh balloon</button>
+        </div>
+        <a href="../" class="home" id="backHome">About the game</a>
+        <p id="loadError" hidden role="alert"></p>
+      </section>
+      <section id="story" class="screen" hidden aria-label="Story">
+        <img id="still" alt="" />
+        <div class="snapshot" id="picture" hidden aria-label="The family dog has three heads">
+          <div></div><div></div><div></div>
+        </div>
+        <div class="storyControls">
+          <button id="skip" class="link">Skip story</button>
+          <button id="next" class="button sun"
+            ><span>Next</span><svg><use href="../icons.svg#arrow" /></svg
+          ></button>
+        </div>
+      </section>
+      <section id="table" class="screen" hidden aria-label="Balloon workshop">
+        <canvas
+          id="mat"
+          aria-label="Balloon, sculpture and gloves. Use arrow keys to point, hold A or D to pinch, W or S to twist. Shift to aim at the marked spot. Escape pauses."
+          tabindex="-1"
+        ></canvas>
+        <div class="ticketZone">
+          <button class="reference" aria-label="Just a dog. View the order and controls"
+            ><img src="../art/photo.webp" alt="" /><span class="script">“Just a dog.”</span></button
+          >
+          <div class="receipt">
+            <strong>Order N° 03</strong>
+            <div id="tally"></div>
+            <p><span>Air</span><b id="airCount">58</b></p>
+            <div id="airMeter"><i></i></div>
+            <p>Tail <b id="spareCount">Ready</b></p>
+          </div>
+        </div>
+        <header id="hud">
+          <div class="chapter">
+            <span id="chapter" class="eyebrow"></span>
+            <h2 id="part"></h2>
+            <div id="track" aria-hidden="true"></div>
+          </div>
+          <div id="guide">
+            <p id="tip" role="status"></p>
+            <p id="method"></p>
+          </div>
+        </header>
+        <div id="compact" aria-hidden="true"></div>
+        <div id="dock" aria-label="Workshop controls">
+          <button
+            class="tool glove"
+            data-do="left"
+            aria-keyshortcuts="a"
+            aria-description="Left glove"
+            aria-pressed="false"
+            ><b>A</b><span>Left</span></button
+          >
+          <button
+            class="tool glove"
+            data-do="right"
+            aria-keyshortcuts="d"
+            aria-description="Right glove"
+            aria-pressed="false"
+            ><b>D</b><span>Right</span></button
+          >
+          <i></i>
+          <button class="tool" data-do="ccw" aria-keyshortcuts="s" aria-description="Roll left"
+            ><svg><use href="../icons.svg#ccw" /></svg><span>Roll left</span><kbd>S</kbd></button
+          >
+          <button class="tool" data-do="cw" aria-keyshortcuts="w" aria-description="Roll right"
+            ><svg><use href="../icons.svg#cw" /></svg><span>Roll right</span><kbd>W</kbd></button
+          >
+          <i></i>
+          <button class="tool" data-do="pump" aria-keyshortcuts="Space" aria-description="Pump air"
+            ><svg><use href="../icons.svg#pump" /></svg><span>Pump</span><kbd>Space</kbd></button
+          >
+          <button
+            class="tool"
+            data-do="drop"
+            aria-keyshortcuts="r"
+            aria-description="Release both gloves"
+            ><svg><use href="../icons.svg#release" /></svg><span>Release</span><kbd>R</kbd></button
+          >
+        </div>
+      </section>
+      <div class="corner">
+        <button class="bubble" id="mute" aria-label="Mute audio"
+          ><svg><use href="../icons.svg#sound" /></svg
+        ></button>
+        <button class="bubble" id="toggle" aria-label="Settings"
+          ><svg><use href="../icons.svg#tune" /></svg
+        ></button>
+      </div>
+      <div class="captions" aria-live="polite" hidden><span id="line"></span></div>
+      <section id="ending" class="screen veil" hidden>
+        <div class="paper endPaper">
+          <div id="endFrame"
+            ><canvas
+              id="keepsake"
+              width="720"
+              height="466"
+              aria-label="Your finished three-headed balloon dog"
+            ></canvas
+            ><button id="savePhoto" title="Download your dog’s postcard as a PNG"
+              ><svg><use href="../icons.svg#camera" /></svg> Save photo</button
+            ></div
+          >
+          <div class="result">
+            <p id="endKicker" class="eyebrow"></p>
+            <h2 id="endTitle"></h2>
+            <p id="endText"></p>
+            <div id="stats"></div>
+            <div class="endActions"></div>
+          </div>
+        </div>
+      </section>
+      <dialog id="panel" aria-labelledby="panelTitle">
+        <div class="paper settings">
+          <button class="bubble" id="close" aria-label="Close"
+            ><svg><use href="../icons.svg#close" /></svg
+          ></button>
+          <h2 id="panelTitle">Intermission</h2>
+          <nav aria-label="Settings categories">
+            <button id="optionsTab" aria-pressed="true">Options</button>
+            <button id="helpTab" aria-pressed="false">How to play</button>
+          </nav>
+          <section id="options">
+            <label
+              >Music <input type="range" min="0" max="100" id="music" /><output></output
+            ></label>
+            <label
+              >Effects <input type="range" min="0" max="100" id="effects" /><output></output
+            ></label>
+            <label
+              >Voice <input type="range" min="0" max="100" id="voices" /><output></output
+            ></label>
+            <label>Mute all <input type="checkbox" id="silent" /></label>
+            <label>Captions <input type="checkbox" id="captions" /></label>
+            <label>Reduced motion <input type="checkbox" id="reduced" /></label>
+            <label>Latch A / D keys <input type="checkbox" id="latch" /></label>
+            <label>Longer catch windows <input type="checkbox" id="gentle" /></label>
+            <button id="full" class="link"
+              ><svg><use href="../icons.svg#full" /></svg> Full screen</button
+            >
+            <p id="storageNote"></p>
+          </section>
+          <section id="help" tabindex="0" aria-label="Instructions" hidden>
+            <div class="tabs"
+              ><button data-tab="touch">Tap / click</button><button data-tab="keys">Keys</button
+              ><button data-tab="pad">Gamepad</button></div
+            >
+            <p id="binding"></p>
+            <ol>
+              <li
+                ><b>Make a snout.</b> Pinch the gold ring. Roll either way. Keep holding or the
+                twist unwinds.</li
+              >
+              <li
+                ><b>Fold two ears.</b> Use your other glove on the next ring. Twist it once. Move
+                that spiral back to the first one and roll the way the arrow shows. Both grips must
+                be on.</li
+              >
+              <li
+                ><b>Share the air.</b> Guard the left neck. Roll the collar left. Wait for both bars
+                to light, then roll right. Missed it? The air will come back.</li
+              >
+              <li
+                ><b>Make the legs.</b> Watch for moving rings. Pinching near the left edge saves
+                rubber. To undo the last piece, pinch its seam and roll left. A long leg can starve
+                the right cheek. Counter-roll to give its air back, or open the heart and pump
+                once.</li
+              >
+              <li
+                ><b>Thread the tail.</b> Open the heart, grab the end and pull it through. Roll
+                right to seal. Release both hands. Catch a swelling cheek with a glove and roll
+                left.</li
+              >
+            </ol>
+            <p
+              ><b>That white shine means pressure.</b> A pump stroke travels down the open tube. A
+              closed join traps it. Go past 100 and you lose the whole dog. A careful clown can
+              finish without the pump.</p
+            >
+            <p
+              >Progress saves on this device when storage is available. Closing the menu resumes
+              play.</p
+            >
+          </section>
+          <div class="panelButtons">
+            <button id="resume" class="button sun">Back</button>
+            <button id="restart" class="link" hidden>New balloon</button>
+            <button id="toMenu" class="link" hidden>Main menu</button>
+          </div>
+        </div>
+      </dialog>
+      <noscript>This game needs JavaScript and WebAssembly enabled.</noscript>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

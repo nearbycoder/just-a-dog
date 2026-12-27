@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol viewBox="0 0 32 32" id="play"><path fill="currentColor" d="M7 5Q7 2 11 4L28 14Q31 16 27 18L11 28Q7 30 7 26Z"/></symbol>
+<symbol viewBox="0 0 32 32" id="pause"><path fill="currentColor" d="M7 5Q7 3 14 4V28H7ZM19 4H26V28H19Z"/></symbol>
+<symbol viewBox="0 0 32 32" id="sound"><g stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path fill="currentColor" stroke-linejoin="round" d="M3 11H9L16 5V27L9 21H3Z"/><path d="M21 11Q26 16 21 21M25 6Q35 16 25 26"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="mute"><path fill="currentColor" d="M2 10H9L17 3V29L9 22H2Z"/><path stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M22 12L29 20M29 12L22 20"/></symbol>
+<symbol viewBox="0 0 32 32" id="tune"><g stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path d="M3 8H16M24 8H29M3 23H8M16 23H29"/><circle cx="20" cy="8" r="4"/><circle cx="12" cy="23" r="4"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="pump"><g stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 29H24M10 26V13H20V26M15 13V4M7 4H23M21 23C31 24 28 19 28 13"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="release"><g stroke="currentColor" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M9 26C4 22 3 18 2 15Q1 10 6 13L9 16V6Q10 2 13 5V13V3Q15 0 18 3V13V5Q22 2 23 5V13V9Q26 6 28 9V20Q27 25 23 27V30H9Z"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="cw"><path stroke="currentColor" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M27 13A11.6 11.6 0 1 0 25 23M28 4V14L18 13"/></symbol>
+<symbol viewBox="0 0 32 32" id="ccw"><path stroke="currentColor" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M5 13A11.6 11.6 0 1 1 7 23M4 4V14L14 13"/></symbol>
+<symbol viewBox="0 0 32 32" id="arrow"><path stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M3 16H27M18 6L28 16L18 26"/></symbol>
+<symbol viewBox="0 0 32 32" id="close"><path stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" d="M6 6L26 26M26 6L6 26"/></symbol>
+<symbol viewBox="0 0 32 32" id="full"><path stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" d="M4 12V4H12M21 4H28V12M28 20V28H20M12 28H4V20"/></symbol>
+<symbol viewBox="0 0 32 32" id="video"><g stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" fill="none"><path d="M3 9L27 3L29 9L4 15ZM4 15H29V28H4ZM9 8L14 12M18 5L23 10"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="code"><g stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M9 7L2 16L9 24M23 7L30 16L23 24M19 4L13 28"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="paw"><g fill="currentColor"><ellipse cx="5" cy="13" rx="3.5" ry="5" transform="rotate(-21 5 13)"/><ellipse cx="12" cy="7" rx="3.5" ry="5" transform="rotate(-6 12 7)"/><ellipse cx="21" cy="7" rx="3.5" ry="5" transform="rotate(8 21 7)"/><ellipse cx="27" cy="13" rx="3.5" ry="5" transform="rotate(19 27 13)"/><path d="M16 13C12 13 4 22 6 26Q8 30 13 28Q16 27 19 28Q26 31 27 25C27 20 20 13 16 13"/></g></symbol>
+<symbol viewBox="0 0 32 32" id="camera"><g stroke="currentColor" stroke-width="2.8" fill="none" stroke-linejoin="round"><path d="M3 9H9L12 5H20L23 9H29V27H3Z"/><circle cx="16" cy="17.5" r="5.5"/></g></symbol>
+</svg>

@@ -44,7 +44,7 @@ The larger suite includes the first check. Install the browser’s system librar
 | `npm run test:interaction` | Mid-fold reload, pause, settings, catches, slips, retries, overpressure, story, shop window, postcard and night shift                                                |
 | `npm run test:input`       | Touch drags, safe area insets, manual aim, glove handoff and return to a saved game                                                                                  |
 | `npm run test:layout`      | Repeated live resizes and hit checks, from 320 × 568 to 1920 × 800                                                                                                   |
-| `npm run test:site`        | Play links, screenshot gallery, booth interactions, trailer decoding, seeking and English captions in the site and across origins                                    |
+| `npm run test:site`        | Play links, screenshot gallery, booth interactions, trailer decoding, seeking, English captions and a cross-origin voice preview                                     |
 | `npm run test:access`      | Automated axe checks on the site, dialogs and game states                                                                                                            |
 
 The browser driver meters animation time. It sends ordinary user input and reads visible progress, network requests, WebAssembly exports and audio decodes. Gamepad tests supply a standard mapping through the browser API. Touch events, viewports and insets are emulated. These checks complement real-device testing and accessibility review. They do not establish either hardware compatibility or full accessibility conformance.

@@ -31,7 +31,7 @@ Local saves work when browser storage is available. Captions are on by default. 
 
 ## Run locally
 
-The complete web build lives in [site](site). It needs an HTTP server to load the ES modules and WebAssembly. A recent Node.js installation is enough to serve the checked-in release.
+Download the [ready-to-serve web archive](https://github.com/nearbycoder/just-a-dog/releases/tag/v1.0.0) or use the complete build in [site](site). It needs an HTTP server to load the ES modules and WebAssembly. A recent Node.js installation is enough to serve the checked-in release.
 
 ```sh
 npm run serve

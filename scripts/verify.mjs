@@ -69,7 +69,11 @@ async function verify(file) {
       const part = await fetch(url, { headers: { Range: 'bytes=524288-524319' } })
       assert.equal(part.status, 206, 'Video must be seekable')
       assert.deepEqual(Buffer.from(await part.arrayBuffer()), remote.subarray(524288, 524320))
-    } else assert.match(type, /audio\/mpeg/)
+    } else {
+      // GitHub Pages serves MP3 as audio/mp3. The local host uses audio/mpeg.
+      // tests/site.mjs also plays this through a cross-origin audio element.
+      assert.match(type, /^audio\/(?:mpeg|mp3)(?:;|$)/i)
+    }
   }
 }
 try {

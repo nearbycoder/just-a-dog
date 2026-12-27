@@ -19,7 +19,11 @@ const host = createServer((req, res) => {
       base +
       'media/trailer.mp4"><track kind="captions" default src="' +
       base +
-      'media/trailer.vtt" srclang="en"></video>',
+      'media/trailer.vtt" srclang="en"></video>' +
+      '<audio crossorigin="anonymous" src="' +
+      base +
+      'audio/which-head.mp3"></audio>' +
+      '<button id="voice" onclick="document.querySelector(&quot;audio&quot;).play()">Voice</button>',
   )
 })
 await new Promise((ready) => host.listen(0, '127.0.0.1', ready))
@@ -81,6 +85,17 @@ try {
       await page.locator('video').click()
     })
   await movie(page, 'cross-origin MP4')
+  await page.locator('#voice').click()
+  await page.waitForFunction(() => {
+    const audio = document.querySelector('audio')
+    return audio.ended || audio.error
+  })
+  const preview = await page.evaluate(() => {
+    const audio = document.querySelector('audio')
+    return { ok: audio.ended && !audio.error, seconds: audio.duration }
+  })
+  assert.ok(preview.ok && Math.abs(preview.seconds - 3.85) < 0.12, JSON.stringify(preview))
+  console.log('PASS', name, 'cross-origin voice preview through the last sample')
   await page.close()
   for (const [width, height, touch, motion] of [
     [1440, 900, false, 'no-preference'],

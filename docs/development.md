@@ -65,6 +65,8 @@ done
 
 The booth plays [trailer-720.mp4](../site/media/trailer-720.mp4) on request. It leaves the [900p original](../site/media/trailer.mp4) available as a direct link and download. The [same WebVTT](../site/media/trailer.vtt) supplies the single English track for both versions. See [player controls and transcript](trailer.md).
 
+If you tap before the artwork finishes loading, the player starts fetching the film immediately and shows a loading message. Playback begins when it has 1.5 seconds of video buffered or the page finishes loading. A timeout covers browsers that limit preloading. The native play button takes over at any time, and closing the dialog cancels a pending start.
+
 To build only the web edition, use Bash, Node.js and FFmpeg with libx264 and ffprobe. The release used FFmpeg 9.0.2 with one x264 worker for reproducible rate control. To test streaming, also install the Playwright dependencies and Chromium as above.
 
 ```sh

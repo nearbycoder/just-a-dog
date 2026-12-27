@@ -158,6 +158,49 @@ const cinema = $('#cinema'),
   player = $('video'),
   lightbox = $('#lightbox')
 let firstScreening = true
+function screenTrailer() {
+  const play = () => player.play().catch(() => {}) // Native controls remain available.
+  if (document.readyState === 'complete' || player.readyState || navigator.connection?.saveData)
+    return play()
+
+  // An immediate tap can put the first frames in competition with the page
+  // artwork. Buffer a little while that loads. Manual play always takes over.
+  const pending = new AbortController()
+  const options = { signal: pending.signal }
+  const title = $('#cinema h2 span')
+  const label = title.textContent
+  title.textContent = '· Loading trailer…'
+  function clear() {
+    clearTimeout(limit)
+    pending.abort()
+    title.textContent = label
+  }
+  function begin() {
+    clear()
+    if (cinema.open) play()
+  }
+  // A blocked image or a browser that ignores preload must not strand Play.
+  const limit = setTimeout(begin, 8000)
+  cinema.addEventListener(
+    'close',
+    () => {
+      clear()
+      player.preload = 'none'
+      player.load()
+    },
+    options,
+  )
+  player.addEventListener('play', clear, options)
+  window.addEventListener('load', begin, options)
+  player.addEventListener(
+    'progress',
+    () => {
+      if (player.buffered.length && player.buffered.end(0) >= 1.5) begin()
+    },
+    options,
+  )
+  player.preload = 'auto'
+}
 for (const modal of [cinema, lightbox]) {
   modal.querySelector('.close').onclick = () => modal.close()
   modal.addEventListener('click', (e) => {
@@ -179,7 +222,7 @@ for (const link of $$('[data-screen]'))
       player.textTracks[0].mode = 'showing'
       firstScreening = false
     }
-    player.play().catch(() => {}) // Native media controls remain available.
+    screenTrailer()
   }
 cinema.addEventListener('close', () => player.pause())
 

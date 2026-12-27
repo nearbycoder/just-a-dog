@@ -158,7 +158,30 @@ try {
         fullPage: full,
       })
     }
-    await p.goto(base)
+    if (touch) {
+      // Hold the page artwork and the first movie request so we can close
+      // during startup. Releasing either must never play sound behind the page.
+      const gate = Promise.withResolvers()
+      const hold = async (route) => {
+        await gate.promise
+        await route.continue()
+      }
+      await p.route('**/art/title.webp', hold, { times: 1 })
+      await p.route('**/media/trailer-720.mp4', hold, { times: 1 })
+      try {
+        await p.goto(base, { waitUntil: 'domcontentloaded' })
+        await tap('[data-screen]')
+        assert.match(await p.locator('#cinema h2').textContent(), /Loading/)
+        await tap('#cinema .close')
+        await p.waitForFunction(() => document.querySelector('video').preload === 'none')
+      } finally {
+        gate.resolve()
+      }
+      await p.waitForLoadState('load')
+      assert.ok(await p.evaluate(() => document.querySelector('video').paused))
+      assert.match(await p.locator('#cinema h2').textContent(), /Official trailer/)
+      console.log('PASS', name, 'cancelled early tap')
+    } else await p.goto(base)
     await p.evaluate(() => document.fonts.ready)
     assert.match(await p.title(), /Just a Dog/)
     await p.waitForFunction(() => document.querySelector('.backdrop').naturalWidth > 0)

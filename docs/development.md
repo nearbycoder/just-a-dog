@@ -61,7 +61,23 @@ do
 done
 ```
 
-## Rebuild the film
+## Web trailer
+
+The booth plays [trailer-720.mp4](../site/media/trailer-720.mp4) on request. It leaves the [900p original](../site/media/trailer.mp4) available as a direct link and download. The [same WebVTT](../site/media/trailer.vtt) supplies the single English track for both versions. See [player controls and transcript](trailer.md).
+
+To build only the web edition, use Bash, Node.js and FFmpeg with libx264 and ffprobe. The release used FFmpeg 9.0.2 with one x264 worker for reproducible rate control. To test streaming, also install the Playwright dependencies and Chromium as above.
+
+```sh
+npm run trailer:web
+npm run test:media
+npm run test:stream
+```
+
+[The recipe](../scripts/stream.sh) reads the checked-in master, scales to 1280 × 720 with Lanczos and preserves all 1,380 frames at 30 fps. It uses two full passes of H.264 High, level 3.1, progressive 4:2:0, a 2,170 kbps target and a 60-frame keyframe limit. The 2,200 kbps VBV rate and 860 kbit buffer allow brief bursts at hard cuts. The release averages 2.102 Mbps of video and peaks at 2.818 Mbps across sliding one-second windows. It copies the original 48 kHz stereo AAC, leaves subtitles external and puts the MP4 index before the media data for fast startup.
+
+[Media verification](../tests/media.mjs) checks timestamps, every AAC packet hash, seek intervals and actual one-second video peaks in presentation and decode order. It also runs before the recipe replaces the web file. [The stream test](../tests/stream.mjs) opens the real player in a fresh Chromium session with the cache disabled, 512 KiB/s throughput and 90 ms latency. It checks for audible samples, all 18 cues without overlap, dropped frames and any buffering after playback starts. Run this real-time check separately from heavy encoding jobs. Both commands are independent of the faster game suite.
+
+## Rebuild the full film
 
 Install FFmpeg with the libx264 and AAC encoders. The original edit used FFmpeg 9.0.2. Allow several minutes and about 2 GB of scratch space. The selected illustration and audio masters are already present. No model calls or private generation data are needed.
 
@@ -69,15 +85,16 @@ Install FFmpeg with the libx264 and AAC encoders. The original edit used FFmpeg 
 npm run cards
 npm run shoot
 npm run edit
+npm run trailer:web
 ```
 
-`npm run trailer` runs all three. The first makes the cover, social card and closing title. [capture.mjs](../scripts/capture.mjs) drives the production game with mouse and keyboard, paces its animation frames and records 1,167 source frames at 1920 × 1080. It turns off the built-in captions through the game menu for a separate English track. A dropped fold, recovery, collar balance, tail loop and a fatal wrong catch all happen during that run. The capture checks the real game phases and records sound cues for the edit.
+`npm run trailer` runs all four steps. The first makes the cover, social card and closing title. [capture.mjs](../scripts/capture.mjs) drives the production game with mouse and keyboard, paces its animation frames and records 1,167 source frames at 1920 × 1080. It turns off the built-in captions through the game menu for a separate English track. A dropped fold, recovery, collar balance, tail loop and a fatal wrong catch all happen during that run. The capture checks the real game phases and records sound cues for the edit.
 
 [mix.mjs](../scripts/mix.mjs) mixes the edited public narration, score and effect clips in stereo at 48 kHz. [edit.mjs](../scripts/edit.mjs) makes five gameplay stills and the 46-second 1600 × 900, 30 fps H.264 film. It uses cuts, a quicker stretch during the leak, camera crops, the final title, fades, AAC and a front-loaded movie index for streaming. Keep the [WebVTT](../site/media/trailer.vtt) and [transcript](trailer.md) in sync with any edits. Rendering and encoding can differ across browsers, font stacks and FFmpeg versions. The supplied film is the reference master.
 
 ## Hosting and release verification
 
-GitHub Pages serves the contents of `site/` from the root of the `gh-pages` branch. Preserve the relative paths and the `.nojekyll` marker. Other hosts should serve WebAssembly as `application/wasm`, VTT as `text/vtt`, allow byte-range requests on the MP4, and allow anonymous cross-origin access for the film, captions and preview audio. Update the canonical and social URLs if publishing a fork.
+GitHub Pages serves the contents of `site/` from the root of the `gh-pages` branch. Preserve the relative paths and the `.nojekyll` marker. Other hosts should serve WebAssembly as `application/wasm`, VTT as `text/vtt`, allow byte-range requests on both MP4s, and allow anonymous cross-origin access for the film, captions and preview audio. Update the canonical and social URLs if publishing a fork.
 
 A direct play link works on its own. An optional iframe can use `allow="gamepad; autoplay; fullscreen"`. In an embed, focus the player before using the keyboard. Some browser policies require a tap or keypress for sound and may restrict downloads. Storage in an embedded frame may be partitioned or unavailable.
 
@@ -89,4 +106,5 @@ npm run verify
 npm run test:browser
 npm run test:interaction
 npm run test:site
+npm run test:stream
 ```

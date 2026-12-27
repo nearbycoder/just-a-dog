@@ -66,8 +66,12 @@ async function verify(file) {
         remote.indexOf('moov') > 0 && remote.indexOf('moov') < remote.indexOf('mdat'),
         'MP4 fast start',
       )
-      const part = await fetch(url, { headers: { Range: 'bytes=524288-524319' } })
+      const part = await fetch(url, {
+        headers: { Range: 'bytes=524288-524319', Origin: 'https://example.org' },
+      })
       assert.equal(part.status, 206, 'Video must be seekable')
+      assert.equal(part.headers.get('access-control-allow-origin'), '*', file + ' range CORS')
+      assert.equal(part.headers.get('content-range'), 'bytes 524288-524319/' + remote.length)
       assert.deepEqual(Buffer.from(await part.arrayBuffer()), remote.subarray(524288, 524320))
     } else {
       // GitHub Pages serves MP3 as audio/mp3. The local host uses audio/mpeg.

@@ -2,7 +2,7 @@
 // A second HTTP origin reads the movie and VTT the way a directory site can.
 import { chromium, firefox, webkit } from 'playwright'
 import { strict as assert } from 'node:assert'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { serve } from '../scripts/serve.mjs'
 const server = process.env.BASE_URL ? null : await serve()
@@ -13,11 +13,14 @@ const browser = await { chromium, firefox, webkit }[name].launch({
 })
 const errors = []
 const host = createServer((req, res) => {
+  const file = req.url === '/original' ? 'trailer.mp4' : 'trailer-720.mp4'
   res.setHeader('Content-Type', 'text/html')
   res.end(
     '<!doctype html><title>Second origin</title><video controls playsinline crossorigin="anonymous" src="' +
       base +
-      'media/trailer.mp4"><track kind="captions" default src="' +
+      'media/' +
+      file +
+      '"><track kind="captions" default src="' +
       base +
       'media/trailer.vtt" srclang="en"></video>' +
       '<audio crossorigin="anonymous" src="' +
@@ -36,32 +39,56 @@ function track(page) {
   page.setDefaultTimeout(15_000)
   return page
 }
-async function movie(page, label) {
+async function movie(page, label, original = false) {
   await page.waitForFunction(() => {
     const v = document.querySelector('video')
     return v.error || (v.readyState >= 2 && v.textTracks[0]?.cues?.length > 0)
   })
   const meta = await page.evaluate(() => {
     const v = document.querySelector('video')
+    const track = v.textTracks[0]
     return {
+      src: v.currentSrc,
       width: v.videoWidth,
       height: v.videoHeight,
       duration: v.duration,
-      cues: v.textTracks[0].cues?.length,
+      controls: v.controls && v.hasAttribute('playsinline'),
+      sound: !v.muted && v.volume > 0,
+      tracks: v.textTracks.length,
+      language: track.language,
+      mode: track.mode,
+      cues: track.cues?.length,
       err: v.error?.message || null,
     }
   })
-  assert.deepEqual(meta, { width: 1600, height: 900, duration: 46, cues: 18, err: null })
+  assert.deepEqual(meta, {
+    src: base + (original ? 'media/trailer.mp4' : 'media/trailer-720.mp4'),
+    width: original ? 1600 : 1280,
+    height: original ? 900 : 720,
+    duration: 46,
+    controls: true,
+    sound: true,
+    tracks: 1,
+    language: 'en',
+    mode: 'showing',
+    cues: 18,
+    err: null,
+  })
   await page.waitForFunction(() => document.querySelector('video').currentTime > 0.3)
-  await page.evaluate(() => {
-    const v = document.querySelector('video')
-    v.pause()
-    v.currentTime = 37.98
-  })
-  await page.waitForFunction(() => {
-    const v = document.querySelector('video')
-    return !v.seeking && v.textTracks[0].activeCues[0]?.text.includes('POP')
-  })
+  await page.evaluate(() => document.querySelector('video').pause())
+  for (const [time, text] of [
+    [7.9, 'Underworld'],
+    [37.98, 'POP'],
+    [40.0, 'Just a Dog'],
+    [23.8, 'Air whistles'],
+  ]) {
+    await page.evaluate((t) => (document.querySelector('video').currentTime = t), time)
+    await page.waitForFunction((text) => {
+      const v = document.querySelector('video')
+      const active = v.textTracks[0].activeCues
+      return !v.seeking && active.length === 1 && active[0].text.includes(text)
+    }, text)
+  }
   const a = await page.evaluate(() => {
     const v = document.querySelector('video')
     return v.webkitAudioDecodedByteCount ?? (v.mozHasAudio ? 1 : v.audioTracks?.length)
@@ -71,20 +98,22 @@ async function movie(page, label) {
     'PASS',
     name,
     label,
-    '46s 1600×900, seek, English CC, audio reported',
+    meta.height + 'p, 46s, 4 seeks, English CC, audio reported',
     a !== undefined,
   )
 }
 try {
   const page = track(await browser.newPage())
-  await page.goto(cross)
-  await page.evaluate(() => (document.querySelector('track').track.mode = 'showing'))
-  await page
-    .evaluate(() => document.querySelector('video').play())
-    .catch(async () => {
-      await page.locator('video').click()
-    })
-  await movie(page, 'cross-origin MP4')
+  for (const original of [true, false]) {
+    await page.goto(cross + (original ? 'original' : ''))
+    await page.evaluate(() => (document.querySelector('track').track.mode = 'showing'))
+    await page
+      .evaluate(() => document.querySelector('video').play())
+      .catch(async () => {
+        await page.locator('video').click()
+      })
+    await movie(page, 'cross-origin MP4', original)
+  }
   await page.locator('#voice').click()
   await page.waitForFunction(() => {
     const audio = document.querySelector('audio')
@@ -182,9 +211,68 @@ try {
     await tap('#gate')
     await tap('[data-screen]')
     await movie(p, 'built-in player ' + width)
+    const original = p.locator('#cinema .original[download]')
+    assert.equal(await original.getAttribute('href'), 'media/trailer.mp4')
+    assert.match(await original.innerText(), /original MP4/i)
     await photo('film')
+    for (const [w, h] of touch
+      ? [
+          [320, 568],
+          [390, 844],
+          [568, 320],
+          [844, 390],
+        ]
+      : [
+          [width, height],
+          [1024, 576],
+        ]) {
+      await p.setViewportSize({ width: w, height: h })
+      await p.waitForTimeout(80)
+      const visible = await p.evaluate(() => {
+        const panel = document.querySelector('#cinema')
+        const box = panel.getBoundingClientRect()
+        const rect = (q) => panel.querySelector(q).getBoundingClientRect()
+        const summary = rect('summary')
+        const file = rect('.original')
+        return (
+          panel.scrollWidth <= panel.clientWidth + 1 &&
+          rect('video').top >= box.top &&
+          file.bottom <= box.bottom &&
+          summary.bottom <= box.bottom &&
+          (summary.right <= file.left || summary.top >= file.bottom)
+        )
+      })
+      assert.ok(visible, 'Player controls and download at ' + w + '×' + h)
+      await photo('film-' + w + 'x' + h)
+    }
+    await p.setViewportSize({ width, height })
+    if (!touch && name === 'chromium') {
+      await p.locator('#cinema video').focus()
+      await p.keyboard.press('Space')
+      await p.waitForFunction(() => !document.querySelector('video').paused)
+      await p.keyboard.press('Space')
+      await p.waitForFunction(() => document.querySelector('video').paused)
+      const [download] = await Promise.all([p.waitForEvent('download'), original.click()])
+      assert.equal(download.suggestedFilename(), 'trailer.mp4')
+      assert.ok(
+        (await readFile(await download.path())).equals(await readFile('site/media/trailer.mp4')),
+      )
+      await download.delete()
+      console.log('PASS native keyboard playback and exact original download')
+    }
+    await tap('summary')
+    assert.ok(await p.locator('#cinema details p').first().isVisible())
+    await tap('summary')
+    await p.evaluate(() => (document.querySelector('video').textTracks[0].mode = 'disabled'))
     await tap('#cinema .close')
-    assert.ok(await p.evaluate(() => document.querySelector('video').paused))
+    await tap('#counter [data-screen]')
+    await p.waitForFunction(() => !document.querySelector('video').paused)
+    assert.equal(
+      await p.evaluate(() => document.querySelector('video').textTracks[0].mode),
+      'disabled',
+    )
+    await tap('#cinema .close')
+    await p.waitForFunction(() => document.querySelector('video').paused)
     for (const w of touch
       ? [320, 375, 430, 600, 680, 720]
       : [681, 768, 851, 1024, 1280, 1680, 1920]) {

@@ -1,6 +1,6 @@
 {
   "name": "just-a-dog",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Two gloves, one balloon and the very last customer in the Underworld.",
   "type": "module",
   "private": true,
@@ -20,7 +20,10 @@
     "cards": "node scripts/cards.mjs",
     "shoot": "node scripts/capture.mjs --full",
     "edit": "node scripts/mix.mjs && node scripts/edit.mjs",
-    "trailer": "npm run cards && npm run shoot && npm run edit"
+    "trailer": "npm run cards && npm run shoot && npm run edit && npm run trailer:web",
+    "test:media": "node tests/media.mjs",
+    "test:stream": "node tests/stream.mjs",
+    "trailer:web": "./scripts/stream.sh"
   },
   "license": "MIT",
   "devDependencies": {

@@ -1,6 +1,10 @@
 # Just a Dog · Gameplay trailer
 
-[Watch the film](https://nearbycoder.github.io/just-a-dog/media/trailer.mp4) · [English WebVTT](../site/media/trailer.vtt) · [Poster](../site/media/cover.jpg)
+[Watch in 720p](https://nearbycoder.github.io/just-a-dog/media/trailer-720.mp4) · [Original 900p MP4](https://nearbycoder.github.io/just-a-dog/media/trailer.mp4) · [English WebVTT](../site/media/trailer.vtt) · [Poster](../site/media/cover.jpg)
+
+Choose **Watch trailer** at [the booth](https://nearbycoder.github.io/just-a-dog/) for inline playback. Use the native controls to pause, seek, change the volume, toggle English captions or go full screen. Captions start on and the player remembers your choice when you reopen it on the same page. Below the player you can open the transcript or download the original film.
+
+## Transcript
 
 A bell rings. At a fairground booth at night, a little girl hands a clown a photograph.
 

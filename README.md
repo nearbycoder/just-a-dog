@@ -31,7 +31,7 @@ Local saves work when browser storage is available. Captions are on by default. 
 
 ## Run locally
 
-Download the [ready-to-serve web archive](https://github.com/nearbycoder/just-a-dog/releases/tag/v1.0.0) or use the complete build in [site](site). It needs an HTTP server to load the ES modules and WebAssembly. A recent Node.js installation is enough to serve the checked-in release.
+Download the [ready-to-serve web archive](https://github.com/nearbycoder/just-a-dog/releases/tag/v1.0.1) or use the complete build in [site](site). It needs an HTTP server to load the ES modules and WebAssembly. A recent Node.js installation is enough to serve the checked-in release.
 
 ```sh
 npm run serve
@@ -58,4 +58,4 @@ The first check runs the native Blood tests, type checker and linter, rebuilds W
 
 [Code under MIT](LICENSE). [Original art, sound and trailer under CC BY 4.0 where rights apply](site/licenses/media.txt). Fonts use the SIL Open Font License. See [credits](CREDITS.md) for tools, provenance and exceptions, including ImageGen and Sound.
 
-[English captions](site/media/trailer.vtt) and a [text transcript](docs/trailer.md) accompany the film. All media loads from this project.
+The booth streams the [720p trailer](https://nearbycoder.github.io/just-a-dog/media/trailer-720.mp4) by default. The [900p original](https://nearbycoder.github.io/just-a-dog/media/trailer.mp4) is available under the player. Both use the same [English captions](site/media/trailer.vtt) and [transcript](docs/trailer.md). All media loads from this project.

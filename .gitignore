@@ -1,0 +1,8 @@
+.local/
+node_modules/
+.DS_Store
+*.log
+.blood*
+test-results/
+playwright-report/
+.env*

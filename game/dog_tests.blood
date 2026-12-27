@@ -1,0 +1,100 @@
+namespace kennel
+
+priv fn advance(mut s: State, frames: i32) {
+    for _ in 0..frames.to_u64() { let _ = tick(mut s) }
+}
+
+priv fn at(mut s: State, hand: i32, k: i32) {
+    let x = pos_x(s, k)
+    let y = pos_y(s, k)
+    let _ = input(mut s, GRIP, hand, x, y)
+}
+
+priv fn pair(mut s: State) {
+    advance(mut s, 32)
+    at(mut s, 0, BASE)
+    let _ = input(mut s, TURN, 1, 0, 0)
+    at(mut s, 1, TIP)
+    let _ = input(mut s, TURN, 1, 0, 0)
+    let ax = s.ax
+    let dir = s.turn
+    let _ = input(mut s, MOVE, 0, ax, AXIS)
+    let _ = input(mut s, TURN, dir, 0, 0)
+}
+
+test "a snout springs back but a caught spiral survives" {
+    let s = empty()
+    setup(mut s, 0)
+    at(mut s, 0, BASE)
+    assert input(mut s, TURN, 1, 0, 0) == TWISTED
+    let _ = input(mut s, DROP, 0, 0, 0)
+    advance(mut s, 60)
+    assert s.unwind == 60
+    at(mut s, 1, BASE)
+    advance(mut s, 200)
+    assert s.unwind == 0 && s.ta == 1
+    let _ = input(mut s, DROP, 1, 0, 0)
+    advance(mut s, 94)
+    assert s.ta == 0 && s.losses == 1
+}
+
+test "pressure follows the path that is open when the bulge gets there" {
+    let s = empty()
+    setup(mut s, 0)
+    let _ = input(mut s, PUMP, 0, 0, 0)
+    advance(mut s, 14)
+    at(mut s, 0, BASE)
+    advance(mut s, 20)
+    assert s.air[0] == 58 && s.air[6] == 62
+    for _ in 0..2 {
+        let _ = input(mut s, PUMP, 0, 0, 0)
+        advance(mut s, 32)
+    }
+    assert s.phase == POP && s.knot == LINE
+}
+
+test "guard protects two locks and the shared air is conserved" {
+    let s = empty()
+    setup(mut s, 0)
+    pair(mut s)
+    pair(mut s)
+    assert s.phase == SHARE && s.ears == 4
+    at(mut s, 0, NECK)
+    at(mut s, 1, CLASP)
+    let _ = input(mut s, TURN, -1, 0, 0)
+    advance(mut s, 114)
+    assert s.air[1] + s.air[2] == 98
+    let _ = input(mut s, TURN, 1, 0, 0)
+    assert s.phase == SHAPE && s.made == 2
+}
+
+test "the gate accepts three uninterrupted beats after a save" {
+    let s = empty()
+    setup(mut s, 0)
+    pair(mut s)
+    pair(mut s)
+    at(mut s, 0, NECK)
+    at(mut s, 1, CLASP)
+    let _ = input(mut s, TURN, -1, 0, 0)
+    advance(mut s, 114)
+    let _ = input(mut s, TURN, 1, 0, 0)
+    pair(mut s)
+    pair(mut s)
+    pair(mut s)
+    assert s.phase == TAIL && spare(s) >= 100
+    at(mut s, 0, CLASP)
+    let _ = input(mut s, TURN, -1, 0, 0)
+    at(mut s, 1, END)
+    let _ = input(mut s, MOVE, 0, RING_X, RING_Y)
+    let _ = input(mut s, TURN, 1, 0, 0)
+    advance(mut s, 201)
+    assert s.phase == STAND && s.beats == 0
+    let _ = input(mut s, DROP_ALL, 0, 0, 0)
+    advance(mut s, 210)
+    assert s.phase == LEAK && s.air[0] > 58
+    at(mut s, 0, NECK)
+    let _ = input(mut s, TURN, -1, 0, 0)
+    let _ = input(mut s, DROP_ALL, 0, 0, 0)
+    advance(mut s, 198)
+    assert s.phase == WON && s.beats == 3 && s.pumps == 0 && s.ears == 6
+}

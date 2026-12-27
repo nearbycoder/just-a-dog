@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.wasm binary
+*.mp3 binary
+*.mp4 binary
+*.webp binary
+*.jpg binary
+*.woff2 binary
+# Upstream font notices are copied verbatim.
+site/fonts/*-LICENSE.txt -whitespace -text

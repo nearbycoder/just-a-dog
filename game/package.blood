@@ -1,0 +1,4 @@
+Package {
+    name: "kennel",
+    ffi: Ffi { symbols: ["kennel_*"] }
+}

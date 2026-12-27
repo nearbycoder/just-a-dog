@@ -1,0 +1,816 @@
+/// The whole workshop lives in a pointer-free record. The same fixed 60 Hz simulation
+/// runs natively in tests and in a browser, including the spatial checks for each tool.
+/// Coordinates are integer millimetres on a 1000 by 620 work mat.
+namespace kennel
+
+pub const SHAPE: i32 = 0
+pub const SHARE: i32 = 1
+pub const TAIL: i32 = 2
+pub const STAND: i32 = 3
+pub const LEAK: i32 = 4
+pub const WON: i32 = 5
+pub const POP: i32 = 6
+
+pub const EMPTY: i32 = 0
+pub const BASE: i32 = 1
+pub const TIP: i32 = 2
+pub const CLASP: i32 = 3
+pub const END: i32 = 4
+pub const NECK: i32 = 5
+pub const REAR: i32 = 9
+
+pub const GRIP: i32 = 1
+pub const DROP: i32 = 2
+pub const MOVE: i32 = 3
+pub const TURN: i32 = 4
+pub const PUMP: i32 = 5
+pub const DROP_ALL: i32 = 6
+pub const SELECT: i32 = 7
+
+pub const LINE: i32 = 6
+pub const AXIS: i32 = 480
+pub const RING_X: i32 = 467
+pub const RING_Y: i32 = 278
+pub const TAIL_X: i32 = 846
+pub const TAIL_Y: i32 = 396
+pub const MIN_MUZZLE: i32 = 37
+
+/// Memory ABI. Only plain little endian i32 fields. The build extracts the field
+/// order for the renderer. No JS-written physics, pointers or runtime handles.
+@repr(C)
+pub struct State {
+    version: i32
+    phase: i32
+    night: i32
+    time: i32
+    since: i32
+    made: i32
+    grip: [i32; 2]
+    active: i32
+    ax: i32
+    bx: i32
+    fx: i32
+    fy: i32
+    ta: i32
+    tb: i32
+    unwind: i32
+    tension: i32
+    target_a: i32
+    target_b: i32
+    tolerance: i32
+    turn: i32
+    fold_radius: i32
+    pin: [i32; 5]
+    span: [i32; 5]
+    slant: [i32; 5]
+    air: [i32; 7]
+    pumps: i32
+    pulse: i32
+    to: i32
+    valve: i32
+    drift: i32
+    chain: i32
+    tx: i32
+    ty: i32
+    threaded: i32
+    beats: i32
+    saved: i32
+    danger: i32
+    leak: i32
+    ears: i32
+    losses: i32
+    scraps: i32
+    serial: i32
+    event: i32
+    knot: i32
+    message: i32
+    note: i32
+}
+
+priv fn empty() -> State {
+    State {
+        version: 0,
+        phase: 0,
+        night: 0,
+        time: 0,
+        since: 0,
+        made: 0,
+        grip: [0, 0],
+        active: 0,
+        ax: 0,
+        bx: 0,
+        fx: 0,
+        fy: 0,
+        ta: 0,
+        tb: 0,
+        unwind: 0,
+        tension: 0,
+        target_a: 0,
+        target_b: 0,
+        tolerance: 0,
+        turn: 0,
+        fold_radius: 0,
+        pin: [0, 0, 0, 0, 0],
+        span: [0, 0, 0, 0, 0],
+        slant: [0, 0, 0, 0, 0],
+        air: [0, 0, 0, 0, 0, 0, 0],
+        pumps: 0,
+        pulse: 0,
+        to: 0,
+        valve: 0,
+        drift: 0,
+        chain: 0,
+        tx: 0,
+        ty: 0,
+        threaded: 0,
+        beats: 0,
+        saved: 0,
+        danger: 0,
+        leak: 0,
+        ears: 0,
+        losses: 0,
+        scraps: 0,
+        serial: 0,
+        event: 0,
+        knot: 0,
+        message: 0,
+        note: 0,
+    }
+}
+
+priv const PINS: [i32; 5] = [336, 390, 304, 364, 318]
+priv const SPANS: [i32; 5] = [368, 358, 347, 299, 336]
+priv const WIDTHS: [i32; 5] = [77, 61, 55, 48, 43]
+priv const SPINS: [i32; 5] = [1, -1, 1, -1, 1]
+priv const JX: [i32; 5] = [347, 486, 613, 438, 627]
+priv const JY: [i32; 5] = [211, 184, 211, 343, 347]
+priv const INITIAL: [i32; 7] = [58, 80, 18, 58, 63, 39, 42]
+
+priv fn target(mut s: State) {
+    let i = std.num.min(s.made, 4).to_u64()
+    s.target_a = PINS[i]
+    s.target_b = (if s.ta == 0 { s.target_a } else { s.ax }) + SPANS[i]
+    s.tolerance = WIDTHS[i] - s.night * 15
+    s.turn = SPINS[i]
+    s.fold_radius = 88 - s.made * 7 - s.night * 17
+}
+
+@export("kennel_size")
+pub fn state_size() -> i32 { std.mem.size_of<State>().to_i32() }
+
+@export("kennel_init")
+pub fn api_setup(mut s: State, night: i32) { setup(mut s, night) }
+
+priv fn setup(mut s: State, night: i32) {
+    s = empty()
+    s.version = 102
+    s.night = if night == 1 { 1 } else { 0 }
+    s.air = INITIAL
+    s.tx = TAIL_X
+    s.ty = TAIL_Y
+    target(mut s)
+}
+
+test "the first dog" {
+    let s = empty()
+    setup(mut s, 0)
+    assert s.air[0] == 58 && s.phase == SHAPE && s.grip[0] == EMPTY
+    assert state_size() > 200
+}
+
+/// UI events carry no authority. Each accepted action and every tick returns
+/// the newest event, if any. Rules always use state, never the event stream.
+pub const PINCHED: i32 = 1
+pub const TWISTED: i32 = 2
+pub const LOCKED: i32 = 3
+pub const LOOSE: i32 = 4
+pub const HISS: i32 = 5
+pub const PUMPED: i32 = 6
+pub const CRACK: i32 = 7
+pub const THREAD: i32 = 8
+pub const UNSEAL: i32 = 9
+pub const SEAL: i32 = 10
+pub const BEAT: i32 = 11
+pub const SQUEAL: i32 = 12
+pub const CAUGHT: i32 = 13
+pub const FIXED: i32 = 14
+pub const SAVED: i32 = 15
+pub const SPILT: i32 = 16
+pub const BACK: i32 = 17
+pub const MISS: i32 = 18
+pub const FOLDED: i32 = 19
+pub const TROPHY: i32 = 20
+
+priv fn emit(mut s: State, code: i32, what: i32) {
+    s.serial = (s.serial + 1) % 10000000
+    s.event = code
+    s.knot = what
+}
+
+priv fn advise(mut s: State, code: i32) {
+    s.message = code
+    s.note = 145
+}
+
+priv fn warn(mut s: State, message: i32) {
+    advise(mut s, message)
+    emit(mut s, MISS, message)
+}
+
+priv fn stage(mut s: State, phase: i32) {
+    s.phase = phase
+    s.since = 0
+    s.note = 0
+}
+
+priv fn held(s: State, k: i32) -> bool { s.grip[0] == k || s.grip[1] == k }
+
+priv fn close(x: i32, y: i32, tx: i32, ty: i32, radius: i32) -> bool {
+    let dx = x - tx
+    let dy = y - ty
+    dx * dx + dy * dy <= radius * radius
+}
+
+priv fn clamp(x: i32, lo: i32, hi: i32) -> i32 {
+    std.num.max(lo, std.num.min(hi, x))
+}
+
+priv fn dist(a: i32, b: i32) -> i32 { (a - b).abs() }
+
+priv fn swing(t: i32, period: i32, amplitude: i32) -> i32 {
+    let half = period / 2
+    amplitude * ((t % period) - half).abs() * 2 / half - amplitude
+}
+
+priv fn take_hands_off(mut s: State) {
+    s.grip[0] = EMPTY
+    s.grip[1] = EMPTY
+    s.active = 0
+}
+
+priv fn clean_work(mut s: State) {
+    take_hands_off(mut s)
+    s.ax = 0
+    s.bx = 0
+    s.ta = 0
+    s.tb = 0
+    s.fx = 0
+    s.fy = 0
+    s.tension = 0
+    s.unwind = 0
+    s.valve = 0
+    s.chain = 0
+    s.tx = TAIL_X
+    s.ty = TAIL_Y
+    s.threaded = 0
+    s.beats = 0
+    target(mut s)
+}
+
+/// A stage's span is measured from the actual pinch, not the template.
+/// In the leg sections the free end bobs under the weight of the three heads.
+priv fn targets(mut s: State) {
+    target(mut s)
+    if s.phase != SHAPE { return }
+    let night = s.night == 1
+    let k = s.made.to_u64()
+    if s.ta == 0 && s.tb != 0 {
+        // The surviving ear fixes the length available to remake the snout.
+        s.target_a = clamp(s.bx - SPANS[k], 205, 512)
+    } else if s.ta == 0 && (s.made >= 3 || night) {
+        s.target_a += swing(s.since, if night { 128 } else { 186 }, if night { 55 } else { 33 })
+    }
+    if s.tb == 0 {
+        let base = if s.ta != 0 { s.ax } else { s.target_a }
+        s.target_b = base + SPANS[k]
+        if s.made >= 2 || night {
+            let movement = 16 + 9 * s.made + 17 * s.night
+            s.target_b += swing(s.since + 31, 222 - s.made * 21 - s.night * 32, movement)
+        }
+        s.target_b = clamp(s.target_b, base + 175, 850)
+    }
+}
+
+@export("kennel_x")
+pub fn api_pos_x(s: State, k: i32) -> i32 { pos_x(s, k) }
+
+priv fn pos_x(s: State, k: i32) -> i32 {
+    if k == BASE { return if s.ax != 0 { s.ax } else { s.target_a } }
+    if k == TIP { return if s.bx != 0 { s.fx } else { s.target_b } }
+    if k == CLASP { return RING_X }
+    if k == END { return s.tx }
+    if k >= NECK && k <= REAR { return JX[(k - NECK).to_u64()] }
+    0
+}
+
+@export("kennel_y")
+pub fn api_pos_y(s: State, k: i32) -> i32 { pos_y(s, k) }
+
+priv fn pos_y(s: State, k: i32) -> i32 {
+    if k == BASE || k == TIP && s.bx == 0 { return AXIS }
+    if k == TIP { return s.fy }
+    if k == CLASP { return RING_Y }
+    if k == END { return s.ty }
+    if k >= NECK && k <= REAR { return JY[(k - NECK).to_u64()] }
+    0
+}
+
+priv fn on(s: State, k: i32, x: i32, y: i32, r: i32) -> bool {
+    close(x, y, pos_x(s, k), pos_y(s, k), r)
+}
+
+@export("kennel_together")
+pub fn api_together(s: State) -> i32 { together(s) }
+
+priv fn together(s: State) -> i32 {
+    if s.ta != 0 && s.tb != 0 && close(s.ax, AXIS, s.fx, s.fy, s.fold_radius) { 1 } else { 0 }
+}
+
+@export("kennel_pick")
+pub fn api_pick(s: State, px: i32, py: i32) -> i32 { pick(s, px, py) }
+
+priv fn pick(s: State, px: i32, py: i32) -> i32 {
+    let x = clamp(px, -100, 1100)
+    let y = clamp(py, -100, 800)
+    if s.phase == SHAPE && y >= AXIS - 74 && y <= AXIS + 83 && x >= 100 && x <= 935 {
+        if s.tb != 0 && !held(s, TIP) && on(s, TIP, x, y, 62) { return TIP }
+        if s.ta == 0 || on(s, BASE, x, y, 65) && !held(s, BASE) { return BASE }
+        if s.tb == 0 || on(s, TIP, x, y, 75) { return TIP }
+    }
+    if s.phase == SHAPE && s.tb != 0 && on(s, TIP, x, y, 75) { return TIP }
+    if s.phase == TAIL && s.threaded == 0 && on(s, END, x, y, 89) { return END }
+    if (s.phase == SHARE || s.phase == TAIL) && on(s, CLASP, x, y, 66) { return CLASP }
+    if s.phase == LEAK || s.phase == STAND || s.phase == SHARE {
+        for i in 0..3 {
+            let k = i.to_i32() + NECK
+            if on(s, k, x, y, 75) || on(s, k, x, y + 69, 81) { return k }
+        }
+    }
+    if s.made > 0 && (s.phase == SHAPE || s.phase == TAIL) {
+        let last = NECK + s.made - 1
+        if on(s, last, x, y, 68) { return last }
+    }
+    EMPTY
+}
+
+priv fn spare(s: State) -> i32 {
+    let total: i32 = 0
+    for i in 0..s.made.to_u64() {
+        total += s.pin[i] + s.span[i] - PINS[i] - SPANS[i]
+    }
+    275 - 45 * s.night - total
+}
+
+@export("kennel_spare")
+pub fn rubber(s: State) -> i32 { spare(s) }
+
+@export("kennel_limit")
+pub fn api_limit(s: State) -> i32 { limit(s) }
+
+priv fn limit(s: State) -> i32 {
+    if s.phase == TAIL { return 315 - s.night * 136 }
+    167 - 53 * s.night
+}
+
+priv fn budget(s: State) -> i32 {
+    if s.made == 0 && s.night == 0 { return 0 }
+    564 - 67 * s.made - s.night * 157
+}
+
+@export("kennel_budget")
+pub fn wind(s: State) -> i32 { budget(s) }
+
+@export("kennel_unwind")
+pub fn api_slip(s: State) -> i32 { slip(s) }
+
+priv fn slip(s: State) -> i32 { 93 - 7 * s.made - 20 * s.night }
+
+priv fn stable(s: State) -> bool {
+    s.air[2] >= 43 && s.air[1] >= 37
+}
+
+priv fn roll_back(mut s: State, intentional: bool) {
+    if s.made <= 0 { return }
+    let prev = s.made - 1
+    let i = prev.to_u64()
+    if intentional && prev >= 3 {
+        // Vent the long leg into the last muzzle without using the foot pump.
+        let units = clamp(std.num.min(s.air[i] - 36, 76 - s.air[2]), 0, 12)
+        s.air[i] -= units
+        s.air[2] += units
+        s.scraps += units
+    }
+    if prev < 3 { s.ears -= if s.span[i] < SPANS[i] - 39 { 1 } else { 2 } }
+    s.made = prev
+    s.losses += 1
+    clean_work(mut s)
+    stage(mut s, SHAPE)
+    if prev == 2 && !stable(s) { stage(mut s, SHARE) }
+    emit(mut s, if intentional { BACK } else { SPILT }, prev)
+}
+
+priv fn lock(mut s: State) {
+    let i = s.made.to_u64()
+    s.pin[i] = s.ax
+    s.span[i] = s.bx - s.ax
+    s.slant[i] = clamp((s.fy - AXIS) / 2 + (s.ax - PINS[i]) / 3, -55, 55)
+    if s.made < 3 { s.ears += if s.span[i] < SPANS[i] - 39 { 1 } else { 2 } }
+    if s.made >= 3 {
+        // Drawing an extra-long pair of legs borrows from the nearest muzzle.
+        // A player can feed it back with a counter-roll instead of a pump.
+        let excess = s.bx - PINS[i] - SPANS[i] - 38
+        let borrowed = clamp(excess / 4, 0, 12)
+        let units = std.num.min(borrowed, std.num.min(s.air[2] - 20, 100 - s.air[i]))
+        if units > 0 {
+            s.air[2] -= units
+            s.air[i] += units
+        }
+    }
+    s.made += 1
+    clean_work(mut s)
+    if s.made == 2 { stage(mut s, SHARE) }
+    else if s.made == 5 { stage(mut s, TAIL) }
+    else { stage(mut s, SHAPE) }
+    emit(mut s, LOCKED, s.made - 1)
+}
+
+priv fn ungrip(mut s: State, h: i32) {
+    let i = h.to_u64()
+    let k = s.grip[i]
+    if k == EMPTY { return }
+    s.grip[i] = EMPTY
+    if s.active == h { s.active = 1 - h }
+    if k == BASE && s.ta == 0 { s.ax = 0 }
+    if k == TIP && s.tb == 0 {
+        s.bx = 0
+        s.fx = 0
+    }
+    if k == END && s.threaded == 0 {
+        s.tx = TAIL_X
+        s.ty = TAIL_Y
+    }
+    if k == BASE && s.ta != 0 || k == TIP && s.tb != 0 { emit(mut s, HISS, k) }
+}
+
+priv fn alarming(s: State) -> i32 { NECK + s.danger }
+
+priv fn grab(mut s: State, h: i32, x: i32, y: i32) {
+    let i = h.to_u64()
+    let k = pick(s, x, y)
+    if k == EMPTY { warn(mut s, 1); return }
+    if s.grip[i] == k { s.active = h; return }
+    if held(s, k) { warn(mut s, 2); return }
+    ungrip(mut s, h)
+    s.grip[i] = k
+    s.active = h
+    s.note = 0
+    if k == BASE && s.ta == 0 { s.ax = clamp(x, 190, 540) }
+    if k == TIP && s.tb == 0 {
+        s.bx = clamp(x, s.ax + 105, 880)
+        s.fx = s.bx
+        s.fy = AXIS
+    }
+    if s.phase == LEAK {
+        if k == alarming(s) {
+            emit(mut s, CAUGHT, k)
+            return
+        }
+        advise(mut s, 17)
+    }
+    emit(mut s, PINCHED, k)
+}
+
+priv fn move_glove(mut s: State, x: i32, y: i32) {
+    let k = s.grip[s.active.to_u64()]
+    if k == BASE && s.ta == 0 { s.ax = clamp(x, 190, 540) }
+    if k == TIP {
+        if s.tb == 0 {
+            s.bx = clamp(x, s.ax + 105, 880)
+            s.fx = s.bx
+        } else {
+            let was = together(s)
+            s.fx = clamp(x, s.ax - 110, s.bx + 80)
+            s.fy = clamp(y, 294, 580)
+            if together(s) == 1 && was == 0 {
+                s.note = 0
+                emit(mut s, FOLDED, k)
+            }
+        }
+    }
+    if k == END && s.threaded == 0 {
+        s.tx = clamp(x, 205, 935)
+        s.ty = clamp(y, 65, 550)
+        if on(s, CLASP, x, y, s.fold_radius + 9) {
+            if spare(s) < 100 { warn(mut s, 12); return }
+            if s.valve == 0 { warn(mut s, 10); return }
+            if s.air[2] < MIN_MUZZLE { warn(mut s, 20); return }
+            s.threaded = 1
+            s.tx = RING_X
+            s.ty = RING_Y
+            s.note = 0
+            emit(mut s, THREAD, k)
+        }
+    }
+}
+
+priv fn burst(mut s: State, chamber: i32) {
+    take_hands_off(mut s)
+    stage(mut s, POP)
+    emit(mut s, CRACK, chamber)
+}
+
+priv fn valve_turn(mut s: State, dir: i32) {
+    if s.valve == 0 {
+        if dir != -1 { warn(mut s, 8); return }
+        s.valve = 1
+        s.drift = if s.air[1] > s.air[2] { 1 } else { -1 }
+        s.chain = 0
+        emit(mut s, UNSEAL, CLASP)
+        return
+    }
+    if dir != 1 { warn(mut s, 9); return }
+    s.valve = 0
+    s.chain = 0
+    if s.phase == SHARE {
+        if !stable(s) {
+            advise(mut s, if s.air[1] < 37 { 11 } else { 7 })
+            emit(mut s, SEAL, CLASP)
+            return
+        }
+        clean_work(mut s)
+        stage(mut s, SHAPE)
+    } else if s.threaded == 1 {
+        stage(mut s, STAND)
+        s.beats = 0
+    } else { advise(mut s, 10) }
+    emit(mut s, SEAL, CLASP)
+}
+
+priv fn settle(mut s: State, dir: i32) {
+    if !held(s, alarming(s)) { warn(mut s, 17); return }
+    if dir != -1 { warn(mut s, 18); return }
+    let i = s.danger.to_u64()
+    let units = std.num.min(s.leak, s.air[i] - 20)
+    s.air[i] -= units
+    s.air[1] += units
+    s.leak = 0
+    s.saved += 1
+    s.beats = 0
+    stage(mut s, STAND)
+    emit(mut s, FIXED, s.danger)
+}
+
+/// Open joins unwind one at a time, starting with the newest loose spiral.
+/// Counter-rolling cancels a lone twist. A paired lock can only set with
+/// both hands on the material inside the fold circle.
+priv fn twist(mut s: State, dir: i32) {
+    let k = s.grip[s.active.to_u64()]
+    if k == EMPTY { warn(mut s, 1); return }
+    s.note = 0
+    if s.phase == LEAK { settle(mut s, dir); return }
+    if s.phase == STAND { warn(mut s, 19); return }
+    if k == CLASP || (k == END && s.threaded == 1 && held(s, CLASP)) {
+        valve_turn(mut s, dir)
+        return
+    }
+    if s.phase == SHARE {
+        if held(s, CLASP) { valve_turn(mut s, dir) } else { warn(mut s, 8) }
+        return
+    }
+    if s.made > 0 && k == NECK + s.made - 1 {
+        if dir == -1 {
+            roll_back(mut s, true)
+        } else { warn(mut s, 13) }
+        return
+    }
+    if s.phase != SHAPE { warn(mut s, 10); return }
+    if together(s) == 1 {
+        if !held(s, BASE) || !held(s, TIP) { warn(mut s, 6); return }
+        if dir == s.turn { lock(mut s); return }
+        // A backspin peels the loose end away. There is still time to catch it.
+        s.fx = s.bx
+        s.fy = AXIS
+        s.tb = 0
+        s.tension = 0
+        s.losses += 1
+        advise(mut s, 5)
+        emit(mut s, LOOSE, TIP)
+        return
+    }
+    if k == BASE {
+        if s.ta == 0 {
+            if dist(s.ax, s.target_a) > s.tolerance { warn(mut s, 3); return }
+            s.ta = dir
+        } else {
+            if dir == s.ta || s.tb != 0 { warn(mut s, 4); return }
+            s.ta = 0
+            if held(s, TIP) { ungrip(mut s, 1 - s.active) }
+            emit(mut s, LOOSE, BASE)
+            return
+        }
+    } else if k == TIP {
+        if s.tb == 0 {
+            if s.ta == 0 { warn(mut s, 6); return }
+            if dist(s.bx, s.target_b) > s.tolerance { warn(mut s, 3); return }
+            s.tb = dir
+            s.tension = 0
+        } else {
+            if s.tb == dir { warn(mut s, 4); return }
+            s.tb = 0
+            s.fx = s.bx
+            s.fy = AXIS
+            s.tension = 0
+            emit(mut s, LOOSE, TIP)
+            return
+        }
+    } else { warn(mut s, 1); return }
+    s.unwind = 0
+    emit(mut s, TWISTED, k)
+}
+
+/// A pump stroke travels along the feed end for half a second. The player
+/// can interrupt it even after the stroke by pinching ahead of the bulge.
+priv fn outlet(s: State) -> i32 {
+    if s.phase == POP { return s.knot }
+    if s.phase == SHARE {
+        if s.valve == 1 { return if s.drift == 1 { 2 } else { 1 } }
+        return LINE
+    }
+    if s.phase == LEAK { return s.danger }
+    if s.phase == STAND { return 5 }
+    if s.phase == TAIL {
+        if s.valve == 1 && s.air[2] < MIN_MUZZLE { return 2 }
+        return if held(s, END) { LINE } else { 5 }
+    }
+    if held(s, BASE) || held(s, TIP) || s.ta != 0 || s.tb != 0 { return LINE }
+    s.made
+}
+
+@export("kennel_outlet")
+pub fn next_air(s: State) -> i32 { outlet(s) }
+
+priv fn pressure(mut s: State) {
+    let dest = outlet(s)
+    if s.pulse > 0 {
+        if s.pulse > 7 { s.to = dest }
+        s.pulse -= 1
+        if s.pulse == 0 {
+            let i = s.to.to_u64()
+            s.air[i] += 20
+            if s.air[i] > 100 { burst(mut s, s.to); return }
+            emit(mut s, HISS, s.to)
+        }
+    }
+    // The isolated end stores air until there is a path through to a chamber.
+    if s.air[6] > 42 && dest != LINE && s.time % 4 == 0 {
+        let i = dest.to_u64()
+        if s.air[i] < s.air[6] {
+            s.air[6] -= 1
+            s.air[i] += 1
+        }
+    }
+}
+
+@export("kennel_input")
+pub fn api_input(mut s: State, act: i32, which: i32, px: i32, py: i32) -> i32 { input(mut s, act, which, px, py) }
+
+priv fn input(mut s: State, act: i32, which: i32, px: i32, py: i32) -> i32 {
+    let before = s.serial
+    if s.phase >= WON { return 0 }
+    let h = clamp(which, 0, 1)
+    let x = clamp(px, 0, 1000)
+    let y = clamp(py, 0, 620)
+    if act == GRIP { grab(mut s, h, x, y) }
+    if act == DROP { ungrip(mut s, h) }
+    if act == DROP_ALL {
+        ungrip(mut s, 0)
+        ungrip(mut s, 1)
+    }
+    if act == SELECT && s.grip[h.to_u64()] != EMPTY { s.active = h }
+    if act == MOVE { move_glove(mut s, x, y) }
+    if act == TURN { twist(mut s, if which > 0 { 1 } else { -1 }) }
+    if act == PUMP && s.pulse == 0 {
+        s.pumps += 1
+        s.pulse = 32
+        s.to = outlet(s)
+        emit(mut s, PUMPED, s.to)
+    }
+    targets(mut s)
+    if s.serial == before { 0 } else { s.event }
+}
+
+priv fn unravel(mut s: State) {
+    let a = s.ta != 0 && !held(s, BASE)
+    let b = s.tb != 0 && !held(s, TIP)
+    if a || b {
+        s.unwind += 1
+        if s.unwind < slip(s) { return }
+        // A glove stops the wave at the twist it actually holds. Either
+        // surviving spiral can be folded back into a fresh lock.
+        s.unwind = 0
+        s.losses += 1
+        if b {
+            s.tb = 0
+            s.bx = 0
+            s.fy = AXIS
+            s.tension = 0
+            emit(mut s, LOOSE, TIP)
+        } else {
+            s.ta = 0
+            s.ax = 0
+            if held(s, TIP) && s.tb == 0 { take_hands_off(mut s); s.bx = 0 }
+            emit(mut s, LOOSE, BASE)
+        }
+        return
+    }
+    if s.unwind > 0 {
+        emit(mut s, SAVED, if s.tb != 0 { TIP } else { BASE })
+        s.unwind = 0
+    }
+    if s.tb == 0 { return }
+    let max = budget(s)
+    if max > 0 {
+        s.tension += 1
+        if s.tension >= max {
+            s.tension = 0
+            if held(s, TIP) { ungrip(mut s, if s.grip[0] == TIP { 0 } else { 1 }) }
+            advise(mut s, 16)
+        }
+    }
+}
+
+priv fn open_join(mut s: State) {
+    if s.phase == SHARE {
+        // With no glove bracing the old necks the release propagates
+        // backwards into the locked work.
+        if held(s, NECK) || held(s, NECK + 1) {
+            s.chain = 0
+        } else { s.chain += 1 }
+        if s.time % (if s.night == 1 { 2 } else { 4 }) == 0 {
+            // Pressure passes through equilibrium until the elastic recoil
+            // reverses it. Isolate the pair during the balanced interval.
+            if s.air[1] <= 22 { s.drift = -1 }
+            if s.air[2] <= 17 { s.drift = 1 }
+            s.air[1] -= s.drift
+            s.air[2] += s.drift
+            if s.air[1] > 100 { burst(mut s, 1); return }
+            if s.air[2] > 100 { burst(mut s, 2); return }
+        }
+    } else { s.chain += 1 }
+    if s.chain >= limit(s) {
+        roll_back(mut s, false)
+        advise(mut s, 14)
+    }
+}
+
+priv fn stand(mut s: State) {
+    if s.grip[0] != EMPTY || s.grip[1] != EMPTY {
+        s.since = 0
+        s.beats = 0
+        return
+    }
+    if s.since % 66 != 0 { return }
+    s.beats += 1
+    if s.beats == 2 && s.saved <= s.night {
+        s.danger = if s.saved == 0 { 0 } else { 2 }
+        s.leak = 0
+        stage(mut s, LEAK)
+        emit(mut s, SQUEAL, s.danger)
+    } else if s.beats == 3 {
+        stage(mut s, WON)
+        emit(mut s, TROPHY, s.ears)
+    } else { emit(mut s, BEAT, s.beats) }
+}
+
+priv fn runaway(mut s: State) {
+    if held(s, alarming(s)) { return }
+    // A wrong catch compresses the tube. It shortens the next escape window.
+    let period = if s.night == 1 { 3 } else { 5 }
+    if s.since < 44 - 15 * s.night || s.since % period != 0 { return }
+    let i = s.danger.to_u64()
+    let loss = if s.grip[0] + s.grip[1] > 0 { 2 } else { 1 }
+    let units = std.num.min(loss, s.air[1] - 4)
+    s.air[1] -= units
+    s.air[i] += units
+    s.leak += units
+    // The last few units stretch the uncompensated muzzle beyond its limit.
+    if s.air[i] > 100 || s.air[1] <= 4 { burst(mut s, s.danger) }
+}
+
+@export("kennel_tick")
+pub fn api_tick(mut s: State) -> i32 { tick(mut s) }
+
+priv fn tick(mut s: State) -> i32 {
+    if s.phase >= WON { return 0 }
+    let before = s.serial
+    s.time = (s.time + 1) % 100000000
+    s.since = (s.since + 1) % 100000000
+    if s.note > 0 { s.note -= 1 }
+    pressure(mut s)
+    if s.phase == SHAPE { unravel(mut s) }
+    if s.valve != 0 && (s.phase == SHARE || s.phase == TAIL) { open_join(mut s) }
+    if s.phase == STAND { stand(mut s) }
+    else if s.phase == LEAK { runaway(mut s) }
+    targets(mut s)
+    if s.serial == before { 0 } else { s.event }
+}

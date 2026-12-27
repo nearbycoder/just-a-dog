@@ -1,0 +1,42 @@
+{
+  "name": "just-a-dog",
+  "version": "1.0.0",
+  "description": "Two gloves, one balloon and the very last customer in the Underworld.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "./scripts/blood.sh wasm && node scripts/fonts.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "./scripts/blood.sh test && ./scripts/blood.sh check && ./scripts/blood.sh lint && npm run build && npm test",
+    "serve": "node scripts/serve.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:interaction": "node tests/interaction.mjs",
+    "test:layout": "node tests/layout.mjs",
+    "test:input": "node tests/input.mjs",
+    "test:site": "node tests/site.mjs",
+    "test:access": "node tests/access.mjs",
+    "verify": "node scripts/verify.mjs",
+    "qa": "npm run check && npm run verify && npm run test:browser && npm run test:interaction && npm run test:input && npm run test:layout && npm run test:site && npm run test:access",
+    "cards": "node scripts/cards.mjs",
+    "shoot": "node scripts/capture.mjs --full",
+    "edit": "node scripts/mix.mjs && node scripts/edit.mjs",
+    "trailer": "npm run cards && npm run shoot && npm run edit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/caveat": "6.0.1",
+    "@fontsource-variable/nunito": "6.0.1",
+    "@fontsource/lilita-one": "6.0.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3"
+  },
+  "homepage": "https://nearbycoder.github.io/just-a-dog/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nearbycoder/just-a-dog.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

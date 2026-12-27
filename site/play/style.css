@@ -105,6 +105,9 @@ body {
   color: var(--gold);
 }
 .home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   position: absolute;
   left: calc(var(--l) + var(--pad));
   bottom: calc(var(--b) + 1.2rem);
@@ -967,7 +970,7 @@ dialog input[type='checkbox'] {
     font-size: 4.8vh;
   }
   .home {
-    font-size: 11px;
+    font-size: 12px;
     bottom: calc(4px + var(--b));
   }
   .menuLinks,
@@ -1333,4 +1336,32 @@ dialog input[type='checkbox'] {
   position: absolute;
   inset: 0;
   mask: none;
+}
+.home.coffee {
+  left: auto;
+  right: calc(var(--r) + var(--pad));
+  gap: 0.4em;
+  white-space: nowrap;
+}
+.home.coffee svg {
+  width: 1.25em;
+  height: 1.25em;
+  color: var(--gold);
+}
+@media (max-aspect-ratio: 17/25) and (max-height: 700px) {
+  .marquee {
+    height: calc(52.5% - var(--b) - 51px);
+  }
+  .marquee h1 {
+    width: min(45%, 19vh);
+  }
+  .menuLinks,
+  #newRun {
+    margin-top: 0;
+  }
+}
+@media (min-aspect-ratio: 17/25) and (max-aspect-ratio: 6/5) and (max-height: 620px) {
+  .marquee {
+    top: 59%;
+  }
 }

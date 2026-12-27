@@ -893,6 +893,13 @@ details p {
   top: 0.95em;
   right: 0.97em;
 }
+footer .coffee {
+  display: inline-flex;
+  gap: 0.4em;
+  align-items: center;
+  min-height: 40px;
+  white-space: nowrap;
+}
 @media (hover: hover) {
   .ribbon nav a:hover,
   .watch:hover,

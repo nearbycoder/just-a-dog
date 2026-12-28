@@ -16,6 +16,7 @@ const types = {
   mp4: 'video/mp4',
   jpg: 'image/jpeg',
   png: 'image/png',
+  webmanifest: 'application/manifest+json',
   vtt: 'text/vtt',
   wasm: 'application/wasm',
   json: 'application/json',

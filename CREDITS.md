@@ -33,4 +33,4 @@ The released audio files are the production edits. They can be used directly to 
 
 ## Development tools
 
-[Blood](https://blood-lang.org/) 0.0.24 compiles the game. Playwright and axe-core exercise the shipping pages. Prettier formats the sources. FFmpeg with libx264 produces the portable film. These development tools are separate from the browser package. The [dependency lockfile](package-lock.json) pins the Node.js tools.
+[Blood](https://blood-lang.org/) 0.0.28 compiles the game. Playwright and axe-core exercise the shipping pages. Prettier formats the sources. FFmpeg with libx264 produces the portable film. These development tools are separate from the browser package. The [dependency lockfile](package-lock.json) pins the Node.js tools.

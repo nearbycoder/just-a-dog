@@ -41,9 +41,9 @@ Open [the local booth](http://127.0.0.1:4189/) or [go straight to the game](http
 
 ## Build and test
 
-The [Blood](https://blood-lang.org/) 0.0.24 compiler builds the simulation in [game/dog.blood](game/dog.blood). The browser uses the resulting standalone WebAssembly module on every input and simulation tick. The host handles graphics, device events, audio and storage.
+The [Blood](https://blood-lang.org/) 0.0.28 compiler builds the simulation in [game/dog.blood](game/dog.blood). The browser uses the resulting standalone WebAssembly module on every input and simulation tick. The host handles graphics, device events, audio and storage.
 
-Use Node.js 22.12 or later, Bash, Blood 0.0.24, Clang and wasm-ld. The build looks in `~/.blood/toolchains/v0.0.24/blood` by default. Set `BLOOD` to the absolute path of another copy of that exact compiler. It uses a project-specific cache.
+Use Node.js 22.12 or later, Bash, Blood 0.0.28, Clang and wasm-ld. The build looks in `~/.blood/toolchains/v0.0.28/blood` by default. Set `BLOOD` to the absolute path of another copy of that exact compiler. It uses a project-specific cache.
 
 ```sh
 npm ci

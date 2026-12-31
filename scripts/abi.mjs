@@ -42,4 +42,4 @@ const e = new WebAssembly.Instance(m).exports
 e.__wasm_call_ctors?.()
 if (e.kennel_size() !== offset * 4) throw Error('Blood record layout changed')
 writeFileSync(root + 'site/play/abi.js', out)
-console.log('Blood 0.0.24 · ' + wasm.length + ' bytes · ' + offset + ' state words')
+console.log('Blood 0.0.28 · ' + wasm.length + ' bytes · ' + offset + ' state words')

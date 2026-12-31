@@ -1,4 +1,5 @@
 Package {
     name: "kennel",
+    toolchain: "0.0.28",
     ffi: Ffi { symbols: ["kennel_*"] }
 }

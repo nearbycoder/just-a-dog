@@ -4,7 +4,7 @@ The release has two entry points. Serve the contents of [site](../site) from any
 
 ## Build from source
 
-Install [Blood](https://blood-lang.org/) 0.0.24, Clang, wasm-ld, Bash and Node.js 22.12 or newer. The development environment used Node.js 26.11.1 and LLVM 23.1.3 on Linux. The [Blood wrapper](../scripts/blood.sh) accepts an absolute `BLOOD` path and checks its version. The default is the versioned binary in `~/.blood/toolchains/v0.0.24/`. Compilation gets a database and cache keyed to the checkout path under the user's cache directory. It leaves the default toolchain selection alone.
+Install [Blood](https://blood-lang.org/) 0.0.28, Clang, wasm-ld, Bash and Node.js 22.12 or newer. The development environment used Node.js 26.11.1 and LLVM 23.1.3 on Linux. The [Blood wrapper](../scripts/blood.sh) accepts an absolute `BLOOD` path and checks its version. The default is the versioned binary in `~/.blood/toolchains/v0.0.28/`. Compilation gets a database and cache keyed to the checkout path under the user's cache directory. It leaves the default toolchain selection alone.
 
 ```sh
 npm ci
